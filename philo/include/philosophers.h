@@ -18,7 +18,7 @@
 # include <stdio.h>
 # include <stdlib.h>
 # include <string.h>
-# include <sys/errno.h>
+# include <errno.h>
 # include <sys/time.h>
 # include <unistd.h>
 
@@ -73,7 +73,6 @@ int						init_philo_thread(t_mem *mem);
 int						init_philos(t_mem *mem);
 int						launch_threads(t_mem *mem);
 int						manage_threads(t_mem *mem);
-int						save_args_bis(int ac, char **av, t_mem *m, int *i);
 int						save_args(int argc, char **argv, t_mem *mem);
 long					ft_atoi(char *str);
 long unsigned int		get_time(t_mem *mem);

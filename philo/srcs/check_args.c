@@ -11,61 +11,43 @@
 /* ************************************************************************** */
 
 #include <philosophers.h>
+#include <limits.h>
 
-int	save_args_bis(int argc, char **argv, t_mem *mem, int *i)
+static int	assign_argument(t_mem *mem, int index, char **argv)
 {
-	while (*i < argc)
+	long	value;
+
+	value = ft_atoi(argv[index]);
+	if (value < 1 || value > INT_MAX)
+		return (0);
+	if (index == 1)
+		mem->number_of_philosophers = value;
+	else if (index == 2)
+		mem->time_to_die = value;
+	else if (index == 3)
+		mem->t_to_eat = value;
+	else if (index == 4)
+		mem->time_to_sleep = value;
+	else
 	{
-		if (*i == 3)
-		{
-			mem->t_to_eat = ft_atoi(argv[*i]);
-			if (mem->t_to_eat == 0)
-				return (0);
-		}
-		else if (*i == 4)
-		{
-			mem->time_to_sleep = ft_atoi(argv[*i]);
-			if (mem->time_to_sleep == 0)
-				return (0);
-		}
-		else if (*i == 5)
-		{
-			mem->number_of_times_each_philosopher_must_eat = ft_atoi(argv[*i]);
-			if (mem->number_of_times_each_philosopher_must_eat == 0)
-				return (0);
-			mem->option_specified = true;
-		}
-		(*i)++;
+		mem->number_of_times_each_philosopher_must_eat = value;
+		mem->option_specified = true;
 	}
 	return (1);
 }
 
 int	save_args(int argc, char **argv, t_mem *mem)
 {
-	int	i;
-	int	ret;
+	int	index;
 
-	i = 1;
-	ret = 1;
-	while (i <= argc)
+	index = 1;
+	while (index < argc)
 	{
-		if (i == 1)
-		{
-			mem->number_of_philosophers = ft_atoi(argv[i]);
-			if (mem->number_of_philosophers == 0)
-				return (0);
-		}
-		else if (i == 2)
-		{
-			mem->time_to_die = ft_atoi(argv[i]);
-			if (mem->time_to_die == 0)
-				return (0);
-		}
-		else
-			ret = save_args_bis(argc, argv, mem, &i);
-		i++;
+		if (!assign_argument(mem, index, argv))
+			return (0);
+		index++;
 	}
-	return (ret);
+	return (1);
 }
 
 int	check_args(t_mem *mem)

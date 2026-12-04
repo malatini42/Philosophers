@@ -11,45 +11,44 @@
 # **************************************************************************** #
 
 NAME	=	philo
-CC		=	clang
-OBJDIR	=	objects
+CC		?=	cc
+CPPFLAGS	?=	-D_DEFAULT_SOURCE
+CFLAGS	?=	-Wall -Wextra -Werror -std=c11
+LDFLAGS	?=
+LDLIBS	?=	-pthread
+RM		?=	rm -f
 
-SRC		=	./srcs/main.c \
- 			./srcs/philosophers.c \
-            ./srcs/atoi.c \
-            ./srcs/print.c \
-            ./srcs/routine.c \
-            ./srcs/check_args.c \
-            ./srcs/timer.c \
-            ./srcs/init.c 
+SRC		=	srcs/main.c \
+			srcs/philosophers.c \
+			srcs/atoi.c \
+			srcs/print.c \
+			srcs/routine.c \
+			srcs/check_args.c \
+			srcs/timer.c \
+			srcs/init.c
+OBJ		=	$(SRC:.c=.o)
 
-OBJ 	=	$(SRC:.c=.o)
-CFLAGS	=	-Wall -Wextra -Werror -pthread #-fsanitize=thread for race conditions
+all: $(NAME)
 
-ifneq (,$(findstring xterm,${TERM}))
-			GREEN := $(shell tput -Txterm setaf 2)
-			RESET := $(shell tput -Txterm sgr0)
-else
-			GREEN := ""
-			RESET := ""
-endif
+$(NAME): $(OBJ)
+	$(CC) $(LDFLAGS) -o $@ $(OBJ) $(LDLIBS)
 
-.c.o:
-			$(CC) $(CFLAGS) -c $< -o $(<:.c=.o) -I./include/
-
-$(NAME):	$(OBJ)
-			$(CC) $(CFLAGS) -o $(NAME) $(OBJ) -I./include/ -L./libftprintf/ -lftprintf
-
-all: 		$(NAME)
+%.o: %.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include -c $< -o $@
 
 clean:
-			@rm -rf $(OBJ)
+	$(RM) $(OBJ)
 
-fclean: 	clean
-			@rm -rf $(NAME)
+fclean: clean
+	$(RM) $(NAME)
 
-re: 		fclean all
+re: fclean all
 
-bonus: 		all
+bonus: all
 
-.PHONY: 	clean fclean all re bonus
+test: all
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include tests/test_philo.c srcs/atoi.c -o tests/test_philo
+	./tests/test_philo ./$(NAME)
+	$(RM) tests/test_philo
+
+.PHONY: all clean fclean re bonus test

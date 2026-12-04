@@ -18,13 +18,16 @@ int	init_args(int argc, char **argv, t_mem *mem)
 		return (0);
 	init_mem(mem);
 	if (save_args(argc, argv, mem) == 0)
+	{
+		fprintf(stderr, "Error: invalid arguments.\n");
 		return (0);
+	}
 	if (check_args(mem) == -1)
 		return (0);
 	if (mem->number_of_philosophers == 1)
 	{
 		manage_only_one_philo(mem);
-		return (0);
+		return (2);
 	}
 	return (1);
 }
