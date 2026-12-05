@@ -10,3 +10,7 @@
 If you get inspiration from this repository, make sure you add better handling for wrong arguments.
 
 This repository is a basic implementation of the dining philosophers problem. It is a classic synchronization problem that is used to illustrate the challenges of avoiding deadlock and coordinating resources shared by multiple threads.
+
+## Windows
+
+Use [WSL 2 with Ubuntu 24.04](WINDOWS.md) to build and run this POSIX project on Windows.
