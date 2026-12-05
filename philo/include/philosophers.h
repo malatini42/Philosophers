@@ -18,7 +18,7 @@
 # include <stdio.h>
 # include <stdlib.h>
 # include <string.h>
-# include <sys/errno.h>
+# include <errno.h>
 # include <sys/time.h>
 # include <unistd.h>
 
@@ -50,6 +50,7 @@ typedef struct s_mem
 	t_philo				tab_philos[200];
 	pthread_t			philos_threads[200];
 	pthread_mutex_t		forks_mutex[200];
+	pthread_mutex_t		eating_mutex[200];
 	pthread_mutex_t		stop_protect;
 	pthread_mutex_t		write_protect;
 }				t_mem;
@@ -65,6 +66,7 @@ typedef struct s_atoi_var
 int						check_args(t_mem *mem);
 int						check_death(t_mem	*mem, int *stop);
 int						check_stop(t_mem *mem, int *stop);
+void					destroy_philo_mutexes(t_mem *mem, int count);
 int						ft_isalpha(int c);
 int						ft_isdigit(int c);
 int						init_all_mutex(t_mem *mem);
@@ -73,7 +75,6 @@ int						init_philo_thread(t_mem *mem);
 int						init_philos(t_mem *mem);
 int						launch_threads(t_mem *mem);
 int						manage_threads(t_mem *mem);
-int						save_args_bis(int ac, char **av, t_mem *m, int *i);
 int						save_args(int argc, char **argv, t_mem *mem);
 long					ft_atoi(char *str);
 long unsigned int		get_time(t_mem *mem);

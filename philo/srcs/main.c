@@ -15,17 +15,17 @@
 int	main(int argc, char **argv)
 {
 	t_mem			mem;
-	pthread_mutex_t	m_stop;
-	pthread_mutex_t	m_write;
+	int				result;
 
-	if (pthread_mutex_init(&m_stop, NULL))
+	if (pthread_mutex_init(&mem.stop_protect, NULL))
 		return (errno);
-	mem.stop_protect = m_stop;
-	if (pthread_mutex_init(&m_write, NULL))
+	if (pthread_mutex_init(&mem.write_protect, NULL))
 		return (errno);
-	mem.write_protect = m_write;
-	if (init_args(argc, argv, &mem) == 0)
-		return (0);
+	result = init_args(argc, argv, &mem);
+	if (result == 2)
+		return (EXIT_SUCCESS);
+	if (result == 0)
+		return (EXIT_FAILURE);
 	if (init_all_mutex(&mem) != 0)
 		return (errno);
 	init_philos(&mem);

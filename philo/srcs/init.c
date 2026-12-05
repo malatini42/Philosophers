@@ -18,13 +18,16 @@ int	init_args(int argc, char **argv, t_mem *mem)
 		return (0);
 	init_mem(mem);
 	if (save_args(argc, argv, mem) == 0)
+	{
+		fprintf(stderr, "Error: invalid arguments.\n");
 		return (0);
+	}
 	if (check_args(mem) == -1)
 		return (0);
 	if (mem->number_of_philosophers == 1)
 	{
 		manage_only_one_philo(mem);
-		return (0);
+		return (2);
 	}
 	return (1);
 }
@@ -58,26 +61,45 @@ void	init_mem(t_mem *mem)
 	return ;
 }
 
+static int	init_philo_mutexes(t_mem *mem, int index)
+{
+	int	result;
+
+	result = pthread_mutex_init(&mem->forks_mutex[index], NULL);
+	if (result != 0)
+		return (result);
+	result = pthread_mutex_init(&mem->eating_mutex[index], NULL);
+	if (result != 0)
+	{
+		pthread_mutex_destroy(&mem->forks_mutex[index]);
+		return (result);
+	}
+	mem->tab_philos[index].fork_r = &mem->forks_mutex[index];
+	mem->tab_philos[index].eating = &mem->eating_mutex[index];
+	return (0);
+}
+
 int	init_all_mutex(t_mem *mem)
 {
 	int				i;
-	pthread_mutex_t	fork[200];
-	pthread_mutex_t	m_eating[200];
+	int				result;
 
 	i = 0;
 	while (i < mem->number_of_philosophers)
 	{
-		if (pthread_mutex_init(&fork[i], NULL))
-			return (errno);
-		if (pthread_mutex_init(&m_eating[i], NULL))
-			return (errno);
-		mem->tab_philos[i].fork_r = &fork[i];
-		mem->tab_philos[i].eating = &m_eating[i];
+		result = init_philo_mutexes(mem, i);
+		if (result != 0)
+			break ;
 		if (i != mem->number_of_philosophers - 1)
-			mem->tab_philos[i].fork_l = &fork[i + 1];
+			mem->tab_philos[i].fork_l = &mem->forks_mutex[i + 1];
 		else
-			mem->tab_philos[i].fork_l = &fork[0];
+			mem->tab_philos[i].fork_l = &mem->forks_mutex[0];
 		i++;
+	}
+	if (result != 0)
+	{
+		destroy_philo_mutexes(mem, i);
+		return (result);
 	}
 	return (0);
 }

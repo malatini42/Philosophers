@@ -12,6 +12,16 @@
 
 #include <philosophers.h>
 
+void	destroy_philo_mutexes(t_mem *mem, int count)
+{
+	while (count > 0)
+	{
+		count--;
+		pthread_mutex_destroy(&mem->eating_mutex[count]);
+		pthread_mutex_destroy(&mem->forks_mutex[count]);
+	}
+}
+
 void	manage_only_one_philo(t_mem *mem)
 {
 	printf("%lums %d has taken a fork\n", get_time(mem), 1);
