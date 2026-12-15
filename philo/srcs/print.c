@@ -12,12 +12,18 @@
 
 #include <philosophers.h>
 
-void	print_message_safe(t_philo *philo, t_mem *mem, char *str, int *stop)
+bool	print_status(t_philo *philo, char *message)
 {
-	if (check_stop(mem, stop) == 0)
-		return ;
-	pthread_mutex_lock(&mem->write_protect);
-	printf("%lums %d %s\n", get_time(mem), philo->id + 1, str);
-	pthread_mutex_unlock(&mem->write_protect);
-	return ;
+	t_mem			*mem;
+	unsigned long	now;
+	bool			ready;
+
+	mem = philo->mem;
+	pthread_mutex_lock(&mem->state_protect);
+	now = get_time(mem);
+	ready = is_alive_locked(philo, now);
+	if (ready)
+		printf("%lums %d %s\n", now, philo->id + 1, message);
+	pthread_mutex_unlock(&mem->state_protect);
+	return (ready);
 }

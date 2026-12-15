@@ -29,10 +29,7 @@ static int	assign_argument(t_mem *mem, int index, char **argv)
 	else if (index == 4)
 		mem->time_to_sleep = value;
 	else
-	{
-		mem->number_of_times_each_philosopher_must_eat = value;
-		mem->option_specified = true;
-	}
+		mem->meal_limit = value;
 	return (1);
 }
 
@@ -55,14 +52,6 @@ int	check_args(t_mem *mem)
 	if (mem->number_of_philosophers > 200)
 	{
 		printf("Error.\nTesting with too many philosophers is dangerous.\n");
-		return (-1);
-	}
-	if (mem->number_of_philosophers < 1 || mem->time_to_die < 1
-		|| mem->t_to_eat < 1 || mem->time_to_sleep < 1
-		|| (mem->number_of_times_each_philosopher_must_eat < 1
-			&& mem->option_specified == true))
-	{
-		printf("Error.\nWrong values.\n");
 		return (-1);
 	}
 	return (1);

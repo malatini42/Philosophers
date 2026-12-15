@@ -1,18 +1,39 @@
 # Philosophers audit
 
-## Corrections prepared for review
+## Compilation et arguments
 
-- The project no longer links a prebuilt macOS `libftprintf.a`; it uses the standard `printf` and can be built with `cc` or `clang`.
-- The Makefile exposes compiler, preprocessor, linker, flags, and removal variables. CI builds and tests on Linux and macOS.
-- Argument parsing now rejects signs without digits, repeated signs, non-digits, and values outside the supported integer range. Invalid arguments return a failing process status.
-- The one-philosopher case keeps its expected death output and returns successfully.
-- The C parser tester exercises 20 valid and invalid inputs.
+- Le programme utilise `printf` et se compile sans l'ancienne archive binaire macOS.
+- Le testeur en C vérifie 20 cas du parseur, dont les signes isolés, les caractères invalides et les entrées valides signées.
+- La CI compile le projet sous macOS, Linux et Windows via WSL.
 
-## Follow-up findings
+## Pourquoi la simulation s'arrêtait trop tard
 
-These findings remain outside this change because safely correcting them needs dedicated concurrency tests and a broader simulation review:
+Avant, la boucle de contrôle vérifiait uniquement l'heure du dernier repas. Si tous les philosophes avaient atteint le quota, leurs threads s'arrêtaient mais la boucle continuait à les surveiller. Elle finissait par constater un dépassement du délai, puis le masquait lorsqu'un quota était fourni.
 
-- `stop` is read and written from multiple threads; some accesses do not consistently use `stop_protect`.
-- The meal counter and stop condition need a synchronized, explicit completion protocol. A short one-meal run does not currently provide a reliable proof that every philosopher reached the quota before the process ends.
-- Thread creation and mutex initialization failures need complete rollback and cleanup of only the successfully initialized resources.
-- The monitor polls using `gettimeofday` and short sleeps. A monotonic clock and a condition-based wait would make deadlines less sensitive to wall-clock changes and reduce polling.
+```c
+if (m->option_specified == false)
+    printf("%lums %d %s\n", get_time(m), p->id + 1, "is dead");
+```
+
+Maintenant, chaque repas est compté après sa durée complète. La boucle vérifie le délai uniquement pour les philosophes encore en jeu et termine dès que le dernier atteint son quota. Si l'un d'eux meurt avant, le programme annonce le décès même avec un quota.
+
+```c
+if (mem->meal_limit == 0 || philo->meals_eaten < mem->meal_limit)
+{
+    full = false;
+    if (!is_alive_locked(philo, now))
+        return ;
+}
+```
+
+Le même mutex protège les compteurs, les heures des repas, le signal d'arrêt et les messages. Il est pris brièvement pour lire ou modifier l'état. Pendant une pause ou un repas, le thread dort sans ce mutex. Le contrôle peut ainsi signaler un décès sans attendre la fin du repas. Le message de décès est émis au moment où l'état passe à « arrêté », ce qui bloque les messages suivants.
+
+## Pourquoi les fourchettes sont prises dans un ordre commun
+
+Une prise circulaire permettait à chaque philosophe de garder une fourchette en attendant celle du voisin. Chaque thread prend désormais en premier la fourchette dont l'indice est le plus petit. Les attentes vont toutes dans le même sens et ne peuvent plus former de cycle.
+
+Le temps de la simulation démarre après le lancement des threads. Si un thread ne peut pas être créé, seuls ceux qui ont démarré sont joints avant de libérer les mutex initialisés. La simulation utilise `gettimeofday` et `usleep`, comme la version étudiante. Un changement de l'heure système peut encore décaler les mesures.
+
+## Tests de régression
+
+`make -C philo test` lance aussi le testeur Python. Il vérifie l'ordre des messages, le cas d'un seul philosophe, la fin rapide quand le quota est atteint, le retrait des philosophes ayant atteint leur quota, le décès pendant un repas avec et sans quota et 31 philosophes actifs simultanément.

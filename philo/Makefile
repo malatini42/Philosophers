@@ -16,6 +16,7 @@ CPPFLAGS	?=	-D_DEFAULT_SOURCE
 CFLAGS	?=	-Wall -Wextra -Werror -std=c11
 LDFLAGS	?=
 LDLIBS	?=	-pthread
+PYTHON	?=	python3
 RM		?=	rm -f
 
 SRC		=	srcs/main.c \
@@ -23,6 +24,8 @@ SRC		=	srcs/main.c \
 			srcs/atoi.c \
 			srcs/print.c \
 			srcs/routine.c \
+			srcs/state.c \
+			srcs/monitor.c \
 			srcs/check_args.c \
 			srcs/timer.c \
 			srcs/init.c
@@ -48,7 +51,8 @@ bonus: all
 
 test: all
 	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include tests/test_philo.c srcs/atoi.c -o tests/test_philo
-	./tests/test_philo ./$(NAME)
+	./tests/test_philo
 	$(RM) tests/test_philo
+	$(PYTHON) tests/test_simulation.py ./$(NAME)
 
 .PHONY: all clean fclean re bonus test

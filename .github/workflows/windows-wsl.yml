@@ -31,6 +31,6 @@ jobs:
           exec: |
             set -euo pipefail
             sudo apt-get update
-            sudo apt-get install --yes build-essential clang
+            sudo apt-get install --yes build-essential clang python3
             make -C philo fclean test
             make -C philo fclean all CC=clang
