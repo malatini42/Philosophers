@@ -12,43 +12,43 @@
 
 #include <philosophers.h>
 
-void	take_time_doing(t_mem *mem, long unsigned int time_to_spend)
+static unsigned long long	read_clock(void)
 {
-	unsigned int	start;
-	unsigned int	current;
-	int				stop;
+	struct timeval	time;
 
-	start = get_time(mem);
-	current = start;
-	stop = 0;
-	while (current < start + time_to_spend)
-	{
-		usleep(100);
-		current = get_time(mem);
-		if (mem->number_of_philosophers != 1)
-		{
-			if (check_stop(mem, &stop) == 0 && time_to_spend != mem->t_to_eat)
-				break ;
-		}
-	}
-	return ;
+	gettimeofday(&time, NULL);
+	return ((unsigned long long)time.tv_sec * 1000 + time.tv_usec / 1000);
 }
 
-long unsigned int	get_time(t_mem *mem)
+unsigned long	elapsed_since(unsigned long now, unsigned long start)
 {
-	long unsigned int	time_spent;
-	struct timeval		t;
+	if (now < start)
+		return (0);
+	return (now - start);
+}
 
-	gettimeofday(&t, NULL);
-	time_spent = t.tv_sec * 1000 + t.tv_usec / 1000 - mem->time_first;
-	return (time_spent);
+bool	take_time_doing(t_mem *mem, unsigned long start, unsigned long duration)
+{
+	while (elapsed_since(get_time(mem), start) < duration)
+	{
+		if (mem->number_of_philosophers != 1 && !is_running(mem))
+			return (false);
+		usleep(500);
+	}
+	return (true);
+}
+
+unsigned long	get_time(t_mem *mem)
+{
+	unsigned long long	now;
+
+	now = read_clock();
+	if (now < mem->time_first)
+		return (0);
+	return (now - mem->time_first);
 }
 
 void	init_time(t_mem *mem)
 {
-	struct timeval	t;
-
-	gettimeofday(&t, NULL);
-	mem->time_first = t.tv_sec * 1000 + t.tv_usec / 1000;
-	return ;
+	mem->time_first = read_clock();
 }

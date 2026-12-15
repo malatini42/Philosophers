@@ -9,8 +9,8 @@
 /*   Updated: 2023/10/13 18:50:24 by mahautlatin      ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
 #include <philosophers.h>
+#include <limits.h>
 
 int	ft_isdigit(int c)
 {
@@ -19,49 +19,43 @@ int	ft_isdigit(int c)
 	return (0);
 }
 
-int	ft_isalpha(int c)
+static int	parse_sign(char *str, int *index, int *sign)
 {
-	if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
-		return (1);
-	return (0);
+	*index = 0;
+	*sign = 1;
+	if (str[*index] == '+' || str[*index] == '-')
+	{
+		if (str[*index] == '-')
+			*sign = -1;
+		(*index)++;
+	}
+	return (str[*index] != '\0');
 }
 
-long	ft_atoi_bis(char *str, t_atoi_var *var)
+static int	parse_digits(char *str, int *index, long *value)
 {
-	if (!str[var->i] || !ft_isdigit(str[var->i]))
+	*value = 0;
+	while (str[*index])
 	{
-		printf("Error.\nError with args.\n");
-		return (0);
+		if (!ft_isdigit(str[*index])
+			|| *value > (LONG_MAX - (str[*index] - '0')) / 10)
+			return (0);
+		*value = *value * 10 + (str[*index] - '0');
+		(*index)++;
 	}
-	while (ft_isdigit(str[var->i]))
-		var->result = var->result * 10 + (str[var->i++] - '0');
-	if (str[var->i] && !(ft_isdigit(str[var->i])) && str[var->i] != ' ')
-	{
-		printf("Error.\nError with args.\n");
-		return (0);
-	}
-	return (var->result * var->sign);
+	return (1);
 }
 
 long	ft_atoi(char *str)
 {
-	t_atoi_var	var;
+	int		index;
+	int		sign;
+	long	value;
 
-	var.i = 0;
-	var.max = 0;
-	var.sign = 1;
-	var.result = 0;
-	while (str[var.i] == '-' || str[var.i] == '+')
-	{
-		if (ft_isalpha(str[var.i]) || var.max >= 1)
-		{
-			printf("Error.\nError with args.\n");
-			return (0);
-		}
-		if (str[var.i] == '-')
-			var.sign = -var.sign;
-		var.max++;
-		var.i++;
-	}
-	return (ft_atoi_bis(str, &var));
+	if (!parse_sign(str, &index, &sign)
+		|| !parse_digits(str, &index, &value))
+		return (0);
+	if (sign < 0 && value == LONG_MAX)
+		return (LONG_MIN);
+	return (value * sign);
 }

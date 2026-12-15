@@ -14,20 +14,23 @@
 
 int	main(int argc, char **argv)
 {
-	t_mem			mem;
-	pthread_mutex_t	m_stop;
-	pthread_mutex_t	m_write;
+	t_mem	mem;
+	int		result;
 
-	if (pthread_mutex_init(&m_stop, NULL))
-		return (errno);
-	mem.stop_protect = m_stop;
-	if (pthread_mutex_init(&m_write, NULL))
-		return (errno);
-	mem.write_protect = m_write;
-	if (init_args(argc, argv, &mem) == 0)
-		return (0);
-	if (init_all_mutex(&mem) != 0)
-		return (errno);
-	init_philos(&mem);
-	return (manage_threads(&mem));
+	if (!init_args(argc, argv, &mem))
+		return (EXIT_FAILURE);
+	if (mem.number_of_philosophers == 1)
+	{
+		manage_only_one_philo(&mem);
+		return (EXIT_SUCCESS);
+	}
+	if (init_simulation(&mem) != 0)
+	{
+		fprintf(stderr, "Error: could not initialize simulation.\n");
+		return (EXIT_FAILURE);
+	}
+	result = manage_threads(&mem);
+	destroy_forks(&mem, mem.number_of_philosophers);
+	pthread_mutex_destroy(&mem.state_protect);
+	return (result);
 }
