@@ -17,8 +17,10 @@
 # include <stdbool.h>
 # include <stdio.h>
 # include <stdlib.h>
-# include <sys/time.h>
+# include <time.h>
 # include <unistd.h>
+
+# define MAX_PHILOS 200
 
 typedef struct s_mem	t_mem;
 
@@ -41,9 +43,9 @@ struct s_mem
 	unsigned int		meal_limit;
 	unsigned long long	time_first;
 	bool				stop;
-	t_philo				tab_philos[200];
-	pthread_t			philos_threads[200];
-	pthread_mutex_t		forks_mutex[200];
+	t_philo				tab_philos[MAX_PHILOS];
+	pthread_t			philos_threads[MAX_PHILOS];
+	pthread_mutex_t		forks_mutex[MAX_PHILOS];
 	pthread_mutex_t		state_protect;
 };
 
@@ -60,7 +62,7 @@ bool				is_running(t_mem *mem);
 bool				print_status(t_philo *philo, char *message);
 bool				start_meal(t_philo *philo, unsigned long *start);
 bool				finish_meal(t_philo *philo);
-bool				is_alive_locked(t_philo *philo, unsigned long time);
+bool				check_table_locked(t_mem *mem, unsigned long now);
 void				monitor_simulation(t_mem *mem);
 unsigned long		get_time(t_mem *mem);
 unsigned long		elapsed_since(unsigned long now, unsigned long start);

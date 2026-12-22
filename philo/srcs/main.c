@@ -17,7 +17,8 @@ int	main(int argc, char **argv)
 	t_mem	mem;
 	int		result;
 
-	if (!init_args(argc, argv, &mem))
+	if (setvbuf(stdout, NULL, _IOLBF, 0) != 0
+		|| !init_args(argc, argv, &mem))
 		return (EXIT_FAILURE);
 	if (mem.number_of_philosophers == 1)
 	{

@@ -1,6 +1,7 @@
 from collections import Counter
 from pathlib import Path
 import re
+import select
 import subprocess
 import sys
 import unittest
@@ -52,6 +53,66 @@ class SimulationTests(unittest.TestCase):
                 forks[philosopher] = 0
                 meals[philosopher] += 1
         self.assertEqual(meals, {philosopher: quota for philosopher in range(1, count + 1)})
+
+    def test_events_are_visible_before_the_simulation_ends(self):
+        with subprocess.Popen([BINARY, "1", "5000", "10", "10"],
+                              stdout=subprocess.PIPE, text=True) as child:
+            try:
+                self.assertTrue(select.select([child.stdout], [], [], 2)[0])
+                self.assertRegex(child.stdout.readline(), r"^\d+ms 1 has taken a fork\n$")
+                self.assertIsNone(child.poll())
+            finally:
+                child.terminate()
+                child.wait(timeout=2)
+
+    def test_deadline_is_checked_across_the_whole_table(self):
+        result = subprocess.run([BINARY.parent / "tests/test_state"],
+                                capture_output=True, text=True, timeout=2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "100ms 2 is dead\n")
+
+    def test_failed_start_joins_workers_and_releases_initialized_mutexes(self):
+        result = subprocess.run([BINARY.parent / "tests/test_faults"],
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr.splitlines(),
+                         ["Error: could not start all philosophers."] * 5)
+
+    def test_invalid_arguments_never_start_workers(self):
+        cases = [[], [2, 100, 10], [2, 100, 10, 10, 1, 1], [201, 100, 10, 10]]
+        for index in range(5):
+            for value in ("", "0", "-1", "x", "1.5", "2147483648", "9" * 100):
+                args = [2, 100, 10, 10, 1]
+                args[index] = value
+                cases.append(args)
+        for args in cases:
+            with self.subTest(args=args):
+                result = subprocess.run([BINARY, *map(str, args)], capture_output=True, timeout=2)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, b"")
+                self.assertTrue(result.stderr)
+
+    def test_maximum_table_completes(self):
+        events = self.run_simulation(200, 5000, 5, 5, 2)
+        self.assert_each_philosopher_ate(events, 200, 2)
+
+    def test_deadline_during_sleep_interrupts_the_pause(self):
+        events = self.run_simulation(2, 150, 25, 10000, 2, timeout=2)
+        self.assertIn("is sleeping", [action for _, _, action in events])
+        self.assert_first_death_is_final(events, 150)
+
+    def test_neighbours_never_eat_at_the_same_time(self):
+        for count in (2, 3, 4, 5, 8, 11):
+            with self.subTest(count=count):
+                events = self.run_simulation(count, 3000, 12, 4, 6)
+                self.assert_each_philosopher_ate(events, count, 6)
+                busy_until = {}
+                for timestamp, number, action in events:
+                    if action == "is eating":
+                        for fork in (number - 1, number % count):
+                            self.assertGreaterEqual(timestamp, busy_until.get(fork, 0))
+                            busy_until[fork] = timestamp + 12
 
     def test_one_philosopher_takes_one_fork(self):
         events = self.run_simulation(1, 80, 20, 20, 1)

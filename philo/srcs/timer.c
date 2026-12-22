@@ -14,10 +14,10 @@
 
 static unsigned long long	read_clock(void)
 {
-	struct timeval	time;
+	struct timespec	time;
 
-	gettimeofday(&time, NULL);
-	return ((unsigned long long)time.tv_sec * 1000 + time.tv_usec / 1000);
+	clock_gettime(CLOCK_MONOTONIC, &time);
+	return ((unsigned long long)time.tv_sec * 1000 + time.tv_nsec / 1000000);
 }
 
 unsigned long	elapsed_since(unsigned long now, unsigned long start)

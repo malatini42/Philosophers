@@ -11,19 +11,34 @@
 /* ************************************************************************** */
 
 #include <philosophers.h>
+#include <limits.h>
 
 static int	check_value(char *text, long expected, int valid)
 {
-	long	actual;
-
-	actual = ft_atoi(text);
-	if (valid && actual != expected)
-		return (1);
-	if (!valid && actual == 0 && text[0] != '0')
-		return (0);
 	if (!valid)
-		return (1);
-	return (0);
+		expected = 0;
+	return (ft_atoi(text) != expected);
+}
+
+static int	boundary_tests(void)
+{
+	char	text[64];
+	int		failures;
+
+	snprintf(text, sizeof(text), "%ld", LONG_MIN);
+	failures = check_value(text, LONG_MIN, 1);
+	snprintf(text, sizeof(text), "%ld", -LONG_MAX);
+	failures += check_value(text, -LONG_MAX, 1);
+	snprintf(text, sizeof(text), "%ld", LONG_MAX);
+	failures += check_value(text, LONG_MAX, 1);
+	snprintf(text, sizeof(text), "%lu", (unsigned long)LONG_MAX + 1);
+	failures += check_value(text, 0, 0);
+	snprintf(text, sizeof(text), "-%lu", (unsigned long)LONG_MAX + 2);
+	failures += check_value(text, 0, 0);
+	failures += check_value("0x10", 0, 0);
+	failures += check_value("0000000-1", 0, 0);
+	failures += check_value("000000000000000000000000001", 1, 1);
+	return (failures);
 }
 
 static int	parser_tests(void)
@@ -58,10 +73,10 @@ int	main(void)
 {
 	int	failures;
 
-	failures = parser_tests();
+	failures = parser_tests() + boundary_tests();
 	if (failures)
 		printf("parser: %d failure(s)\n", failures);
 	else
-		printf("parser: 20 cases passed\n");
+		printf("parser: 28 cases passed\n");
 	return (failures != 0);
 }

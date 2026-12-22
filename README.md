@@ -1,26 +1,59 @@
-# philosophers 📚
+# 🍝 Philosophers · Une table, cinq threads et cinq fourchettes
 
-- Actual Status : validated.
-- Result : 100% (28/08/2022)
+**42 · C et POSIX Threads · Validé à 100 % le 28 août 2022**
 
-[Watch](https://youtu.be/-R8DrqAnOEk)
+À table, chaque philosophe a besoin de deux fourchettes pour manger. Si tout
+le monde prend sa fourchette de gauche en même temps, plus personne ne peut
+prendre celle de droite. Le programme continue de tourner, mais aucun repas
+ne commence. C’est un **interblocage**.
 
-<img src="https://github.com/42cursus/Philosophers/blob/master/philosophers.gif" width="80%">
+![Animation du projet Philosophers](./philosophers.gif)
 
-If you get inspiration from this repository, make sure you add better handling for wrong arguments.
+[Vidéo du projet](https://youtu.be/-R8DrqAnOEk) · [Correctifs expliqués](philo/correctif.md) · [Windows via WSL 2](WINDOWS.md)
 
-This repository is a basic implementation of the dining philosophers problem. It is a classic synchronization problem that is used to illustrate the challenges of avoiding deadlock and coordinating resources shared by multiple threads.
+## Essayer la simulation
 
-## Windows
-
-Use [WSL 2 with Ubuntu 24.04](WINDOWS.md) to build and run this POSIX project on Windows.
-
-## Lancer la simulation et les tests
+Avec un compilateur C et Make, depuis la racine du dépôt sous macOS ou Linux,
+lance cette commande.
 
 ```sh
 make -C philo
 ./philo/philo 5 800 150 150 3
-make -C philo test
 ```
 
-Les arguments indiquent le nombre de philosophes, le délai avant de mourir, la durée d'un repas et la durée de sommeil, en millisecondes pour les trois durées. Le dernier argument est facultatif et fixe le nombre de repas par philosophe. Les tests utilisent un compilateur C et Python 3. Le [rapport d'audit](philo/AUDIT.md) explique la synchronisation avec des extraits avant et après.
+| Argument | Valeur | Effet |
+| --- | ---: | --- |
+| Philosophes | 5 | Cinq threads partagent cinq fourchettes. |
+| Délai de survie | 800 ms | Le délai repart au début de chaque repas. |
+| Repas | 150 ms | Le philosophe garde les deux fourchettes. |
+| Sommeil | 150 ms | Il libère les fourchettes et dort. |
+| Quota facultatif | 3 | Chacun termine trois repas avant de se retirer. |
+
+Sans quota, la simulation continue jusqu’au premier décès ou à une interruption
+avec Ctrl+C. La limite du programme est de 200 philosophes.
+
+## Deux expériences à comparer
+
+```sh
+./philo/philo 1 200 60 60
+./philo/philo 2 800 60 60 3
+```
+
+Le premier philosophe ne peut prendre qu’une seule fourchette. Dans le
+deuxième essai, les deux voisins doivent alterner. Regarde les lignes
+`is eating` pour voir qui a obtenu les deux ressources.
+
+Chaque fourchette est protégée par un **mutex**, un verrou qui n’autorise
+qu’un seul propriétaire. Le [rapport illustré par le code](philo/correctif.md)
+explique l’ordre de prise des verrous, le chronométrage et la fin des threads.
+
+## 🧪 Vérifier le projet
+
+```sh
+make -C philo test
+make -C philo fclean
+```
+
+Le testeur en C vérifie les conversions, les échéances et les échecs de
+démarrage. Python 3 lance les simulations et contrôle leurs sorties, y compris
+à 200 participants. Les workflows GitHub Actions sont à déclenchement manuel.

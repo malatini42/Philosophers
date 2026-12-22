@@ -49,9 +49,9 @@ int	save_args(int argc, char **argv, t_mem *mem)
 
 int	check_args(t_mem *mem)
 {
-	if (mem->number_of_philosophers > 200)
+	if (mem->number_of_philosophers > MAX_PHILOS)
 	{
-		printf("Error.\nTesting with too many philosophers is dangerous.\n");
+		fprintf(stderr, "Error: maximum %d philosophers.\n", MAX_PHILOS);
 		return (-1);
 	}
 	return (1);

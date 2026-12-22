@@ -15,7 +15,10 @@
 int	init_args(int argc, char **argv, t_mem *mem)
 {
 	if (argc < 5 || argc > 6)
+	{
+		fprintf(stderr, "Usage: philo count die eat sleep [meals]\n");
 		return (0);
+	}
 	mem->meal_limit = 0;
 	mem->stop = false;
 	if (!save_args(argc, argv, mem))

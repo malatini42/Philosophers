@@ -22,20 +22,6 @@ bool	is_running(t_mem *mem)
 	return (running);
 }
 
-bool	is_alive_locked(t_philo *philo, unsigned long now)
-{
-	t_mem	*mem;
-
-	mem = philo->mem;
-	if (mem->stop)
-		return (false);
-	if (elapsed_since(now, philo->last_time_eat) < mem->time_to_die)
-		return (true);
-	mem->stop = true;
-	printf("%lums %d is dead\n", now, philo->id + 1);
-	return (false);
-}
-
 bool	start_meal(t_philo *philo, unsigned long *start)
 {
 	t_mem	*mem;
@@ -44,7 +30,7 @@ bool	start_meal(t_philo *philo, unsigned long *start)
 	mem = philo->mem;
 	pthread_mutex_lock(&mem->state_protect);
 	*start = get_time(mem);
-	alive = is_alive_locked(philo, *start);
+	alive = check_table_locked(mem, *start);
 	if (alive)
 	{
 		philo->last_time_eat = *start;
@@ -61,7 +47,7 @@ bool	finish_meal(t_philo *philo)
 
 	mem = philo->mem;
 	pthread_mutex_lock(&mem->state_protect);
-	continue_eating = is_alive_locked(philo, get_time(mem));
+	continue_eating = check_table_locked(mem, get_time(mem));
 	if (continue_eating && mem->meal_limit != 0)
 	{
 		philo->meals_eaten++;

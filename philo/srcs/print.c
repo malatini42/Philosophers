@@ -21,7 +21,7 @@ bool	print_status(t_philo *philo, char *message)
 	mem = philo->mem;
 	pthread_mutex_lock(&mem->state_protect);
 	now = get_time(mem);
-	ready = is_alive_locked(philo, now);
+	ready = check_table_locked(mem, now);
 	if (ready)
 		printf("%lums %d %s\n", now, philo->id + 1, message);
 	pthread_mutex_unlock(&mem->state_protect);
