@@ -11,45 +11,64 @@
 # **************************************************************************** #
 
 NAME	=	philo
-CC		=	clang
-OBJDIR	=	objects
+CC		?=	cc
+CPPFLAGS	?=	-D_DEFAULT_SOURCE
+CFLAGS	?=	-Wall -Wextra -Werror -std=c11
+LDFLAGS	?=
+LDLIBS	?=	-pthread
+PYTHON	?=	python3
+RM		?=	rm -f
 
-SRC		=	./srcs/main.c \
- 			./srcs/philosophers.c \
-            ./srcs/atoi.c \
-            ./srcs/print.c \
-            ./srcs/routine.c \
-            ./srcs/check_args.c \
-            ./srcs/timer.c \
-            ./srcs/init.c 
+SRC		=	srcs/main.c \
+			srcs/philosophers.c \
+			srcs/atoi.c \
+			srcs/print.c \
+			srcs/routine.c \
+			srcs/state.c \
+			srcs/monitor.c \
+			srcs/check_args.c \
+			srcs/timer.c \
+			srcs/init.c
+OBJ		=	$(SRC:.c=.o)
 
-OBJ 	=	$(SRC:.c=.o)
-CFLAGS	=	-Wall -Wextra -Werror -pthread #-fsanitize=thread for race conditions
+all: $(NAME)
 
-ifneq (,$(findstring xterm,${TERM}))
-			GREEN := $(shell tput -Txterm setaf 2)
-			RESET := $(shell tput -Txterm sgr0)
-else
-			GREEN := ""
-			RESET := ""
-endif
+$(NAME): $(OBJ)
+	$(CC) $(LDFLAGS) -o $@ $(OBJ) $(LDLIBS)
 
-.c.o:
-			$(CC) $(CFLAGS) -c $< -o $(<:.c=.o) -I./include/
-
-$(NAME):	$(OBJ)
-			$(CC) $(CFLAGS) -o $(NAME) $(OBJ) -I./include/ -L./libftprintf/ -lftprintf
-
-all: 		$(NAME)
+%.o: %.c include/philosophers.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include -c $< -o $@
 
 clean:
-			@rm -rf $(OBJ)
+	$(RM) $(OBJ) tests/fault_init.o tests/fault_threads.o
 
-fclean: 	clean
-			@rm -rf $(NAME)
+fclean: clean
+	$(RM) $(NAME) tests/test_philo tests/test_state tests/test_faults
 
-re: 		fclean all
+re: fclean all
 
-bonus: 		all
+bonus: all
 
-.PHONY: 	clean fclean all re bonus
+tests/fault_init.o: srcs/init.c include/philosophers.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include -Dpthread_mutex_init=test_init \
+		-Dpthread_mutex_destroy=test_destroy -c $< -o $@
+
+tests/fault_threads.o: srcs/philosophers.c include/philosophers.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include -Dpthread_create=test_create \
+		-Dpthread_join=test_join -Dpthread_mutex_destroy=test_destroy -c $< -o $@
+
+tests/test_faults: tests/test_faults.c tests/test_fault_main.c tests/test_faults.h \
+		tests/fault_init.o tests/fault_threads.o \
+		$(filter-out srcs/main.o srcs/init.o srcs/philosophers.o,$(OBJ))
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include $(filter-out %.h,$^) $(LDFLAGS) $(LDLIBS) -o $@
+
+test: all tests/test_faults
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include tests/test_philo.c srcs/atoi.c -o tests/test_philo
+	./tests/test_philo
+	$(RM) tests/test_philo
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I./include tests/test_state.c \
+		$(filter-out srcs/main.o,$(OBJ)) $(LDFLAGS) $(LDLIBS) -o tests/test_state
+	$(PYTHON) tests/test_simulation.py ./$(NAME)
+	$(RM) tests/test_state tests/test_faults
+
+.PHONY: all clean fclean re bonus test

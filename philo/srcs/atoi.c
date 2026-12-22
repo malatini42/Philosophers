@@ -9,8 +9,8 @@
 /*   Updated: 2023/10/13 18:50:24 by mahautlatin      ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
-
 #include <philosophers.h>
+#include <limits.h>
 
 int	ft_isdigit(int c)
 {
@@ -19,49 +19,44 @@ int	ft_isdigit(int c)
 	return (0);
 }
 
-int	ft_isalpha(int c)
+static int	parse_sign(char *str, int *index, int *sign)
 {
-	if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))
-		return (1);
-	return (0);
+	*index = 0;
+	*sign = 1;
+	if (str[*index] == '+' || str[*index] == '-')
+	{
+		if (str[*index] == '-')
+			*sign = -1;
+		(*index)++;
+	}
+	return (str[*index] != '\0');
 }
 
-long	ft_atoi_bis(char *str, t_atoi_var *var)
-{
-	if (!str[var->i] || !ft_isdigit(str[var->i]))
-	{
-		printf("Error.\nError with args.\n");
-		return (0);
-	}
-	while (ft_isdigit(str[var->i]))
-		var->result = var->result * 10 + (str[var->i++] - '0');
-	if (str[var->i] && !(ft_isdigit(str[var->i])) && str[var->i] != ' ')
-	{
-		printf("Error.\nError with args.\n");
-		return (0);
-	}
-	return (var->result * var->sign);
-}
-
+/* Accumulate negative values so LONG_MIN never needs a positive mirror. */
 long	ft_atoi(char *str)
 {
-	t_atoi_var	var;
+	int		index;
+	int		sign;
+	int		digit;
+	long	value;
+	long	limit;
 
-	var.i = 0;
-	var.max = 0;
-	var.sign = 1;
-	var.result = 0;
-	while (str[var.i] == '-' || str[var.i] == '+')
+	if (!parse_sign(str, &index, &sign))
+		return (0);
+	limit = -LONG_MAX;
+	if (sign < 0)
+		limit = LONG_MIN;
+	value = 0;
+	while (str[index])
 	{
-		if (ft_isalpha(str[var.i]) || var.max >= 1)
-		{
-			printf("Error.\nError with args.\n");
+		if (!ft_isdigit(str[index]))
 			return (0);
-		}
-		if (str[var.i] == '-')
-			var.sign = -var.sign;
-		var.max++;
-		var.i++;
+		digit = str[index++] - '0';
+		if (value < (limit + digit) / 10)
+			return (0);
+		value = value * 10 - digit;
 	}
-	return (ft_atoi_bis(str, &var));
+	if (sign < 0)
+		return (value);
+	return (-value);
 }

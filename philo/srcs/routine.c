@@ -12,105 +12,46 @@
 
 #include <philosophers.h>
 
-int	sub_check(t_mem *m, t_philo *p, long unsigned int t, long unsigned int ltl)
+static bool	eat(t_philo *philo)
 {
-	if (ltl + m->time_to_die < t)
+	t_mem			*mem;
+	unsigned long	start;
+	bool			keep_going;
+
+	mem = philo->mem;
+	pthread_mutex_lock(philo->first_fork);
+	if (!print_status(philo, "has taken a fork"))
 	{
-		pthread_mutex_lock(&m->stop_protect);
-		m->stop = 1;
-		pthread_mutex_unlock(&m->stop_protect);
-		pthread_mutex_lock(&m->write_protect);
-		if (m->option_specified == false)
-			printf("%lums %d %s\n", get_time(m), p->id + 1, "is dead");
-		pthread_mutex_unlock(&m->write_protect);
-		return (0);
+		pthread_mutex_unlock(philo->first_fork);
+		return (false);
 	}
-	return (1);
+	pthread_mutex_lock(philo->second_fork);
+	keep_going = (print_status(philo, "has taken a fork")
+			&& start_meal(philo, &start)
+			&& take_time_doing(mem, start, mem->t_to_eat)
+			&& finish_meal(philo));
+	pthread_mutex_unlock(philo->second_fork);
+	pthread_mutex_unlock(philo->first_fork);
+	return (keep_going);
 }
 
-int	check_death(t_mem	*mem, int	*stop)
+void	*give_actions(void *arg)
 {
-	int					i;
-	long unsigned int	time;
-	long unsigned int	last_lunch_time;
-
-	i = 0;
-	if (*stop == 1)
-		return (0);
-	time = get_time(mem);
-	while (i < mem->number_of_philosophers)
-	{
-		pthread_mutex_lock(mem->tab_philos[i].eating);
-		last_lunch_time = mem->tab_philos[i].last_time_eat;
-		pthread_mutex_unlock(mem->tab_philos[i].eating);
-		if (sub_check(mem, &mem->tab_philos[i], time, last_lunch_time) == 0)
-			return (0);
-		i++;
-	}
-	return (1);
-}
-
-int	do_routine(t_mem *mem, t_philo *philo, int *stop)
-{
-	pthread_mutex_lock(philo->fork_r);
-	print_message_safe(philo, mem, "has taken a fork", (int *)stop);
-	pthread_mutex_lock(philo->fork_l);
-	print_message_safe(philo, mem, "has taken a fork", (int *)stop);
-	pthread_mutex_lock(philo->eating);
-	print_message_safe(philo, mem, "is eating", (int *)stop);
-	philo->last_time_eat = get_time(mem);
-	take_time_doing(mem, mem->t_to_eat);
-	pthread_mutex_unlock(philo->eating);
-	pthread_mutex_unlock(philo->fork_r);
-	pthread_mutex_unlock(philo->fork_l);
-	print_message_safe(philo, mem, "is sleeping", (int *)stop);
-	take_time_doing(mem, mem->time_to_sleep);
-	print_message_safe(philo, mem, "is thinking", (int *)stop);
-	(philo->counter_eat)++;
-	if (check_stop(mem, stop) == 0)
-		return (0);
-	return (1);
-}
-
-void	*give_actions(void *philo)
-{
-	t_philo	*not_void;
+	t_philo	*philo;
 	t_mem	*mem;
-	int		stop;
 
-	not_void = (t_philo *)philo;
-	mem = (t_mem *)not_void->mem;
-	not_void->counter_eat = 0;
-	stop = 0;
-	while ((not_void->counter_eat
-			< (int)mem->number_of_times_each_philosopher_must_eat
-			&& mem->option_specified == true) || (mem->option_specified == false
-			&& stop == 0))
+	philo = arg;
+	mem = philo->mem;
+	if (!is_running(mem))
+		return (NULL);
+	if (philo->id % 2 != 0)
+		usleep(500);
+	while (is_running(mem) && eat(philo))
 	{
-		if (do_routine(mem, not_void, &stop) == 0)
-			return (NULL);
+		if (!print_status(philo, "is sleeping")
+			|| !take_time_doing(mem, get_time(mem), mem->time_to_sleep)
+			|| !print_status(philo, "is thinking"))
+			break ;
 	}
 	return (NULL);
-}
-
-int	launch_threads(t_mem *mem)
-{
-	int	i;
-
-	i = 0;
-	while (i < mem->number_of_philosophers)
-	{
-		pthread_create(&mem->philos_threads[i], NULL,
-			give_actions, &mem->tab_philos[i]);
-		i = i + 2;
-		if (i >= mem->number_of_philosophers && i % 2 == 0)
-		{
-			i = 1;
-			usleep(300);
-		}
-	}
-	i = 0;
-	while (i < mem->number_of_philosophers)
-		pthread_join(mem->philos_threads[i++], NULL);
-	return (0);
 }

@@ -1,18 +1,28 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ft_printf.h                                        :+:      :+:    :+:   */
+/*   test_faults.h                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: mahautlatinis <mahautlatinis@student.42    +#+  +:+       +#+        */
+/*   By: Codex <codex@openai.com>                    #+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2023/10/13 18:18:59 by mahautlatin       #+#    #+#             */
-/*   Updated: 2023/10/13 18:52:25 by mahautlatin      ###   ########.fr       */
+/*   Created: 2026/12/22 08:47:08 by Codex             #+#    #+#             */
+/*   Updated: 2026/12/22 08:47:08 by Codex            ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef FT_PRINTF_H
-# define FT_PRINTF_H
+#ifndef TEST_FAULTS_H
+# define TEST_FAULTS_H
 
-int			ft_printf(const char *format, ...);
+# include <pthread.h>
+
+typedef struct s_faults
+{
+	int	budget;
+	int	mutexes;
+	int	threads;
+}	t_faults;
+
+t_faults	*faults(void);
+int			test_destroy(pthread_mutex_t *mutex);
 
 #endif

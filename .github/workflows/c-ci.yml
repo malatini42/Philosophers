@@ -1,0 +1,21 @@
+name: C CI
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build with default compiler
+        run: make -C philo fclean all
+      - name: Run parser and simulation tests
+        run: make -C philo test
+      - name: Build with Clang
+        run: make -C philo fclean all CC=clang

@@ -1,2 +1,5 @@
-*/*.o
-*/*philo
+*.o
+/philo/philo
+/philo/tests/test_philo
+/philo/tests/test_state
+/philo/tests/test_faults
